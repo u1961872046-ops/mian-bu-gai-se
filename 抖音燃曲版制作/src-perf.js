@@ -19,4 +19,11 @@ function board() {
   const k = S * DPR, w = WU + 80, h = HU - LY.table + 70 + BOTU; if (!BK.table) { const cv = mk(w * k, h * k), old = [c, foldT]; c = cv.getContext('2d'); foldT = -9; c.setTransform(k, 0, 0, k, cv.width / 2, (6 - LY.table) * k); boardDraw(); [c, foldT] = old; if (Q.grain) speckle(cv.getContext('2d'), cv.width, cv.height); BK.table = cv; }
   if (Q.cam) { c.drawImage(BK.table, -w / 2, LY.table - 6 + boardJump(), w, h); return; } c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(BK.table, Math.round((cvs.width - BK.table.width) / 2), Math.round(OYP + (ttlShift() + LY.table - 6 + boardJump()) * k)); c.restore();
 }
+// 抖音不会告诉我们画布内容丢了（显卡重启、后台被清）。所以自己抽查：案板图正中间本该是实心的，读出来是空的就全部重画
+let probe = null, probeT = 0, probeOk = null;
+function solid() { const t = BK.table; if (!probe) probe = mk(1, 1).getContext('2d', { willReadFrequently: true }); probe.clearRect(0, 0, 1, 1); probe.drawImage(t, t.width >> 1, t.height >> 1, 1, 1, 0, 0, 1, 1); return probe.getImageData(0, 0, 1, 1).data[3] > 0; }
+function lookLost() { // 刚画好时先试一次，这台手机要是连好的图都读不准，就不再抽查，免得误判
+  if (!BK.table || probeOk === false) return; const n = performance.now(); if (probeOk !== null && n - probeT < 1500) return; probeT = n;
+  try { const ok = solid(); if (probeOk === null) probeOk = ok; else if (!ok) { console.warn('[画面] 预先画好的图丢了，重画'); rebuildAll(); } } catch (e) { probeOk = false; console.warn('[画面] 不能抽查', e); }
+}
 const setTier = (t) => { tier = clamp(t, 0, TIERS.length - 1); Q = TIERS[tier]; BK = {}; DT = Q.bake ? 1 / 120 : 1 / 240; return Q.dpr; };

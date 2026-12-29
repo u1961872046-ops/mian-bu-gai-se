@@ -23,6 +23,7 @@ const app = {
       return { W, H, dpr, top: top + head, h: Math.max(120, bottom - top - head), w: feed ? half * 2 : W, need: feed ? 330 : 390, tall: 720 };
     },
     vibrate(ms) { if (active && active.quiet) return; const n = performance.now(); if (n - vib < 60 || typeof dy.vibrateShort !== 'function') return; vib = n; dy.vibrateShort({}); } },
+  enterDetail: () => (typeof dy.enterDetail === 'function' ? dy.enterDetail() : Promise.reject(new Error('没有切页接口'))).catch((e) => { console.warn('[入口] 换成平台自带的按钮', e); if (typeof dy.setBtnVisibility === 'function') return dy.setBtnVisibility(true); }),
   inside: (x, y) => !regions || isPointInteractive({ x, y }, regions, snapshot, wanted),
 };
 const game = getGame(app.env); let loadedAll = false; game.ready.then(() => { loadedAll = true; });

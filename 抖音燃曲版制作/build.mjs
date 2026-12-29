@@ -57,7 +57,7 @@ sub('render', 'c.drawImage(IMG.fist, -P[0], -P[1]);', 'c.drawImage(IMG.fist, -P[
 sub('game', 'const DT = 1 / 240;', 'let DT = 1 / 240;');
 sub('render', 'cy = LY.hand;\n', 'cy = LY.hand + TOPU;\n'); sub('render', '(cy * (1 - z) + Math.cos(time * 83) * sh * 0.8', '(TOPU * z + cy * (1 - z) + Math.cos(time * 83) * sh * 0.8');
 sub('render', "c.setTransform(k, 0, 0, k, cvs.width / 2, 0); if (state === 'play' || state === 'out') { lane(b); pips(); laneTop(); hud(b); }", "c.setTransform(k, 0, 0, k, cvs.width / 2, OYP); if (state === 'play' || state === 'out') { if (mode === 'detail') { lane(b); pips(); laneTop(); } hud(b); if (mode === 'feed') { feedTop(); for (const q of btns) feedButton(q); } } if (state === 'wait' && performance.now() - waitT > 350) txt(c, '师傅正在和面…', 0, HU - 60, 30, CREAM, { w: 7 });");
-sub('render', 'py = Math.min(HU - 17, LY.lane + 80);', "py = mode === 'feed' ? LY.table + 34 : Math.min(HU - 17, LY.lane + 80);");
+sub('render', 'py = Math.min(HU - 17, LY.lane + 80);', "py = mode === 'feed' ? LY.table + 142 : Math.min(HU - 17, LY.lane + 80);");
 sub('render', "let tip = ''; if (b < 4)", "let tip = ''; if (mode === 'feed') tip = feedTip; else if (b < 4)");
 sub('render', "  if (state === 'title') muteBtn();\n", ''); sub('render', 'for (const b of btns) button(b); c.restore(); muteBtn();', 'for (const b of btns) button(b); c.restore();');
 line('render', 'const mute = () =>', ''); line('render', 'function muteBtn()', '');

@@ -1,5 +1,5 @@
 // 声音（抖音版）：只播放包内 MP3。音效是一个文件切成很多段，配乐两轨。没有声音或播不出来时，用系统时间照常玩
-let AC = null, master, musG, leadG, sfxG, voxG, talkG, dipG, muted = false, clockAC = false, sfxReady = null, songReady = null, shift = 0, pOff = 0, pAt = null;
+let AC = null, master, musG, leadG, sfxG, voxG, talkG, dipG, muted = false, clockAC = false, sfxReady = null, songReady = null, loopReady = null, shift = 0, pOff = 0, pAt = null;
 const BUF = {}, MARK = { bed: 0.25, lead: 0.25, loop: 0.25 }, has = (k) => !!SPRITE[k] && !!BUF.sfx, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const sv = (p, v, t) => { try { p.setValueAtTime(v, t); } catch (e) { p.value = v; } }, st_ = (p, v, t, c) => { try { p.setTargetAtTime(v, t, c); } catch (e) { p.value = v; } }, sl = (p, v, t) => { try { p.linearRampToValueAtTime(v, t); } catch (e) { p.value = v; } }, cx = (p, t) => { try { p.cancelScheduledValues(t); } catch (e) { /* 旧机型没有就算了 */ } };
 async function pull(k) { // 解码器会在开头多塞几十毫秒，靠 0.05 秒处的对时标记量出来扣掉
@@ -15,7 +15,7 @@ function audioInit(full) {
     const G = (v, to) => { const g = AC.createGain(); g.gain.value = v; g.connect(to); return g; };
     master = G(CFG.vol.all, AC.destination); talkG = G(1, master); musG = G(CFG.vol.music, talkG); dipG = G(1, musG); leadG = G(1, musG); sfxG = G(1, master); voxG = G(1, master);
   }
-  if (!sfxReady) sfxReady = pull('sfx'); if (full && !songReady) songReady = Promise.all(['bed', 'lead', 'loop'].map(pull));
+  if (!sfxReady) sfxReady = pull('sfx'); if (full && !songReady) songReady = Promise.all([pull('bed'), pull('lead'), loopReady || (loopReady = pull('loop'))]);
   return Promise.all([sfxReady, full ? songReady : null]);
 }
 const running = () => AC && (AC.state === undefined || AC.state === 'running');
@@ -26,10 +26,14 @@ async function openAudio(full) { // 玩家点了之后才调用：等素材、�
 }
 function dip() { if (!clockAC) return; const g = dipG.gain, t = AC.currentTime; cx(g, t); st_(g, 0.74, t, 0.004); st_(g, 1, t + 0.07, 0.05); } // 按准的一瞬间，伴奏让一让
 function sfxCurve(t0, spb) { if (!clockAC) return; const g = sfxG.gain, C = CFG.vol.sfx; cx(g, 0); sv(g, C[0], AC.currentTime); sv(g, C[1], t0 + 60.5 * spb); sv(g, C[2], t0 + 67.8 * spb); } // 音效跟着段落走：蓄力收、高潮放
-let loopSrc = null; function loopOn(on) { // 结局页的循环小曲
+let loopSrc = null; function loopOn(on, vol = CFG.vol.loop) { // 结局页和推荐流的循环小曲
   if (!AC) return; const t = AC.currentTime; if (loopSrc) { st_(loopSrc.g.gain, 0, t, 0.12); loopSrc.s.stop(t + 0.8); loopSrc = null; } if (!on || !BUF.loop || !clockAC) return;
-  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF.loop; s.loop = true; s.loopStart = MARK.loop; s.loopEnd = MARK.loop + 32 * 60 / CFG.bpm; g.gain.value = CFG.vol.loop; sv(g.gain, 0.0001, t); sl(g.gain, CFG.vol.loop, t + 0.5); s.connect(g); g.connect(voxG); s.start(t, MARK.loop); loopSrc = { s, g };
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF.loop; s.loop = true; s.loopStart = MARK.loop; s.loopEnd = MARK.loop + 32 * 60 / CFG.bpm; g.gain.value = vol; sv(g.gain, 0.0001, t); sl(g.gain, vol, t + 0.4); s.connect(g); g.connect(voxG); s.start(t, MARK.loop); loopSrc = { s, g, t };
 }
+async function feedMusic() { // 推荐流一露面就试着放；被拦下就等玩家点一下再试
+  audioInit(0); if (!AC) return; await (loopReady || (loopReady = pull('loop'))); if (mode !== 'feed' || loopSrc) return; await openAudio(0); if (mode === 'feed' && clockAC && !loopSrc && pAt === null) loopOn(1, 0.95);
+}
+const musicBeat = () => loopSrc && clockAC ? (now() - lag() - loopSrc.t) / (60 / CFG.bpm) : -1; // 小曲放到第几拍，没在放是 -1
 let songSrc = [];
 function songPlay(t) { songStop(); loopOn(0); if (!clockAC) return; for (const [k, g] of [['bed', dipG], ['lead', leadG]]) { if (!BUF[k]) continue; const s = AC.createBufferSource(); s.buffer = BUF[k]; s.connect(g); s.start(t, MARK[k]); songSrc.push(s); } const n = AC.currentTime; for (const [g, v] of [[leadG, 1], [musG, CFG.vol.music], [talkG, 1], [dipG, 1]]) { cx(g.gain, 0); sv(g.gain, v, n); } }
 function songStop() { for (const s of songSrc) try { s.stop(); } catch (e) { /* 已经停了 */ } songSrc = []; }

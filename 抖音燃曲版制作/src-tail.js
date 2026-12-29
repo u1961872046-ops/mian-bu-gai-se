@@ -1,4 +1,5 @@
 /* ---------- 给两个场景用的接口 ---------- */
+function rebuildAll() { dropLayers(); BK = {}; sheets = {}; FXK = 0; resize(); } // 画布内容丢了：预先合成的图全部重画
 const setMode = (m) => { mode = m; resize(); };
 const at2 = (x, y) => [(x - W / 2) / S, y / S - TOPU];
 const hitBtn = (x, y) => btns.find((a) => x > a.x - 8 && x < a.x + a.w + 8 && y > a.y - 8 && y < a.y + a.h + 14);
@@ -12,13 +13,14 @@ function feedButton(q) { // 按钮跟着拍子一胀一缩，外面一圈往外�
   const p = beatNow() % 2 / 2, x = q.x + q.w / 2, y = q.y + q.h / 2, z = 1 + 0.06 * Math.exp(-(beatNow() % 1) * 5); if (!boomT || slammed) { const g = p * 20; c.globalAlpha = 1 - p; rr(c, q.x - g, q.y - g * 0.7, q.w + g * 2, q.h + g * 1.4, 20 + g); paint(c, 0, 5, CREAM); c.globalAlpha = 1; } c.save(); c.translate(x, y); c.scale(z, z); c.translate(-x, -y); button(q); c.restore();
 }
 return {
-  rebuild() { dropLayers(); BK = {}; sheets = {}; FXK = 0; resize(); }, // 画布内容丢了（显卡重启、后台被清）：预先合成的图全部重画
-  step, render, resize, setMode, setTier, get tier() { return tier; }, get half() { return !!Q.half; }, get cap() { return Q.dpr; }, ready, warm: () => warm || (warm = Promise.all([loadMore(), audioInit(1)])), openAudio, holdClock, freeClock, audioInit, wake, at: at2, hitBtn, press, release, start, sound: { play, bell, now, shout, suck, duck },
+  rebuild: rebuildAll, step, render() { lookLost(); render(); }, resize, setMode, setTier, get tier() { return tier; }, get half() { return !!Q.half; }, get cap() { return Q.dpr; }, ready, warm: () => warm || (warm = Promise.all([loadMore(), audioInit(1)])), openAudio, holdClock, freeClock, audioInit, wake, at: at2, hitBtn, press, release, start, sound: { play, bell, now, shout, suck, duck },
   get state() { return state; }, get N() { return N; }, get busy() { return !slammed || (foldT > 0 && time - foldT < 0.16) || freeze > 0; }, get full() { return boomT > 0; }, get info() { return { state, N, evs, T: heard(), miss, goodN, okN, cal, line }; },
   title() { songStop(); loopOn(0); fresh(); state = 'title'; st = 0; mkBtns(); resetRopes(); },
   toss() { fresh(); state = 'play'; loopT = 8 * spb; ttlV = 0; resetRopes(); }, // 推荐流用：没有谱面，只有师傅和一根面
   setFeed(h, t, a) { hook = h; feedTip = t; this.setButton(a); }, setN(n) { N = strands = n; marks = Array(Math.round(Math.log2(n))).fill(2); if (n >= 256) { fever = 1; feverT = time - 9; } if (n >= 1024) boomT = time; },
-  setButton(a) { btns = [{ x: -118, y: LY.lane - 8, w: 236, h: 68, a, col: RED }]; },
+  setButton(a) { btns = [{ x: -136, y: LY.table + 38, w: 272, h: 80, a, col: RED }]; },
+  music: feedMusic, stopMusic: () => loopOn(0),
+  phase() { const m = musicBeat(); if (m >= 0) { let d = (m - beatNow()) % 1; if (d > 0.5) d -= 1; if (d < -0.5) d += 1; loopT += d * spb; } return ((beatNow() % 1) + 1) % 1; }, // 和小曲对齐，返回这一拍走到几成
   fold(w = 0.62) { foldOk = true; foldB = beatNow() + w; slammed = false; marks.push(2); line = marks.length + 1; mv = null; },
   restore() { best = Math.max(best, store.get('best') || 0); const v = store.get('cal'); if (typeof v === 'number' && !cal) cal = clamp(v, CFG.cal.lo, CFG.cal.hi); },
 };
