@@ -1,0 +1,21 @@
+# 旧版本：原样留在硬盘上，不进库
+/Flow拆图/
+/lamian-game/
+/lamian-game-原版备份/
+/一分钟小样/
+/二十秒试玩/
+/声音小样/
+/对唱版/
+/成品版/
+/抖音版/
+/抖音版制作/
+/跟拍版/
+# 打包产物、录屏、可以重新生成的东西
+/抖音燃曲版/
+*.zip
+*单文件.html
+实录_*.mp4
+扫码试玩*.png
+__pycache__/
+chars.tmp
+.douyin-interact-bridge-cli/
